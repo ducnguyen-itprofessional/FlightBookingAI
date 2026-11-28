@@ -1,0 +1,20 @@
+INSERT INTO Payments
+(
+    BookingID,
+    Amount,
+    PaymentMethod,
+    PaymentStatus,
+    TransactionCode,
+    PaymentDate,
+    CreatedAt
+)
+VALUES
+(
+    1,
+    1500000,
+    'VNPay',
+    'Success',
+    'VNPAYTEST20261124',
+    GETDATE(),
+    GETDATE()
+);

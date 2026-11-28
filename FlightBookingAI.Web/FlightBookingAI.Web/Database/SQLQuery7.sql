@@ -1,0 +1,3 @@
+SELECT *
+FROM Flights
+ORDER BY FlightID DESC;
