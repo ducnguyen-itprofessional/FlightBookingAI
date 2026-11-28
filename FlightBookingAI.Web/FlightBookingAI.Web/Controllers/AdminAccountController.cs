@@ -200,7 +200,7 @@ namespace FlightBookingAI.Web.Controllers
 
                         insertCommand.Parameters.Add(
                             "@IsActive", SqlDbType.Bit
-                        ).Value = true;
+                        ).Value = false;
 
                         insertCommand.Parameters.Add(
                             "@CreatedAt", SqlDbType.DateTime2
@@ -211,7 +211,7 @@ namespace FlightBookingAI.Web.Controllers
                 }
 
                 ViewBag.RegisterMessage =
-                    "Đăng ký Admin thành công! Bạn có thể đăng nhập.";
+                    "Đăng ký Admin thành công! Vui lòng chờ kích hoạt tài khoản.";
 
                 ViewBag.RegisterSuccess = true;
 

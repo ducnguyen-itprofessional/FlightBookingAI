@@ -1,5 +1,4 @@
-﻿
-using FlightBookingAI.Web.Models;
+﻿using FlightBookingAI.Web.Models;
 using System;
 using System.Collections.Generic;
 using System.Configuration;
@@ -223,7 +222,54 @@ namespace FlightBookingAI.Web.Controllers
         new SelectListItem { Value = "Cancelled", Text = "Cancelled" }
     };
         }
+        // Tự động tạo danh sách ghế cho chuyến bay mới
+        private void GenerateFlightSeats(
+            SqlConnection connection,
+            SqlTransaction transaction,
+            int flightId,
+            int totalSeats)
+        {
+            string[] seatLetters = { "A", "B", "C", "D", "E", "F" };
 
+            string sql = @"
+        INSERT INTO dbo.FlightSeats
+        (
+            FlightID,
+            SeatNumber,
+            Status
+        )
+        VALUES
+        (
+            @FlightID,
+            @SeatNumber,
+            'Available'
+        )";
+
+            using (SqlCommand command =
+                new SqlCommand(sql, connection, transaction))
+            {
+                command.Parameters.Add(
+                    "@FlightID", SqlDbType.Int
+                ).Value = flightId;
+
+                command.Parameters.Add(
+                    "@SeatNumber", SqlDbType.VarChar, 5
+                );
+
+                for (int i = 0; i < totalSeats; i++)
+                {
+                    int row = (i / 6) + 1;
+
+                    string seatNumber =
+                        row.ToString() + seatLetters[i % 6];
+
+                    command.Parameters["@SeatNumber"].Value =
+                        seatNumber;
+
+                    command.ExecuteNonQuery();
+                }
+            }
+        }
         // ==========================================
         // THÊM CHUYẾN BAY - HIỂN THỊ FORM
         // ==========================================
@@ -255,6 +301,29 @@ namespace FlightBookingAI.Web.Controllers
         {
             if (!IsAdmin())
                 return RedirectToAction("AdminLogin", "AdminAccount");
+            // Kiểm tra ngày khởi hành
+            if (model.DepartureTime <= DateTime.Now)
+            {
+                ModelState.AddModelError(
+                    "DepartureTime",
+                    "Thời gian khởi hành phải ở tương lai.");
+            }
+
+            // Kiểm tra giá vé
+            if (model.Price <= 0)
+            {
+                ModelState.AddModelError(
+                    "Price",
+                    "Giá vé phải lớn hơn 0.");
+            }
+
+            // Chuyến bay mới phải có toàn bộ ghế còn trống
+            if (model.AvailableSeats != model.TotalSeats)
+            {
+                ModelState.AddModelError(
+                    "AvailableSeats",
+                    "Số ghế còn trống phải bằng tổng số ghế khi tạo chuyến bay mới.");
+            }
 
             // Kiểm tra thời gian
             if (model.ArrivalTime <= model.DepartureTime)
@@ -378,42 +447,60 @@ namespace FlightBookingAI.Web.Controllers
                         @TotalSeats,
                         @AvailableSeats,
                         @Status
-                    )";
+                    );
+                    SELECT CAST(SCOPE_IDENTITY() AS INT);";
 
-                        using (SqlCommand command =
-                            new SqlCommand(insertSql, connection))
+                        using (SqlTransaction transaction =
+                            connection.BeginTransaction())
                         {
-                            command.Parameters.Add("@FlightNumber", SqlDbType.VarChar, 20)
-                                .Value = model.FlightNumber.Trim();
+                            using (SqlCommand command =
+                                new SqlCommand(insertSql, connection, transaction))
+                            {
+                                command.Parameters.Add("@FlightNumber", SqlDbType.VarChar, 20)
+                                    .Value = model.FlightNumber.Trim();
 
-                            command.Parameters.Add("@AirlineID", SqlDbType.Int)
-                                .Value = model.AirlineID;
+                                command.Parameters.Add("@AirlineID", SqlDbType.Int)
+                                    .Value = model.AirlineID;
 
-                            command.Parameters.Add("@DepartureAirportID", SqlDbType.Int)
-                                .Value = model.DepartureAirportID;
+                                command.Parameters.Add("@DepartureAirportID", SqlDbType.Int)
+                                    .Value = model.DepartureAirportID;
 
-                            command.Parameters.Add("@ArrivalAirportID", SqlDbType.Int)
-                                .Value = model.ArrivalAirportID;
+                                command.Parameters.Add("@ArrivalAirportID", SqlDbType.Int)
+                                    .Value = model.ArrivalAirportID;
 
-                            command.Parameters.Add("@DepartureTime", SqlDbType.DateTime2)
-                                .Value = model.DepartureTime;
+                                command.Parameters.Add("@DepartureTime", SqlDbType.DateTime2)
+                                    .Value = model.DepartureTime;
 
-                            command.Parameters.Add("@ArrivalTime", SqlDbType.DateTime2)
-                                .Value = model.ArrivalTime;
+                                command.Parameters.Add("@ArrivalTime", SqlDbType.DateTime2)
+                                    .Value = model.ArrivalTime;
 
-                            command.Parameters.Add("@Price", SqlDbType.Decimal)
-                                .Value = model.Price;
+                                command.Parameters.Add("@Price", SqlDbType.Decimal)
+                                    .Value = model.Price;
 
-                            command.Parameters.Add("@TotalSeats", SqlDbType.Int)
-                                .Value = model.TotalSeats;
+                                command.Parameters.Add("@TotalSeats", SqlDbType.Int)
+                                    .Value = model.TotalSeats;
 
-                            command.Parameters.Add("@AvailableSeats", SqlDbType.Int)
-                                .Value = model.AvailableSeats;
+                                command.Parameters.Add("@AvailableSeats", SqlDbType.Int)
+                                    .Value = model.AvailableSeats;
 
-                            command.Parameters.Add("@Status", SqlDbType.VarChar, 20)
-                                .Value = model.Status;
+                                command.Parameters.Add("@Status", SqlDbType.VarChar, 20)
+                                    .Value = model.Status;
 
-                            command.ExecuteNonQuery();
+                                // Lấy FlightID vừa được tạo
+                                int newFlightId =
+                                    Convert.ToInt32(command.ExecuteScalar());
+
+                                // Tự động tạo ghế cho chuyến bay
+                                GenerateFlightSeats(
+                                    connection,
+                                    transaction,
+                                    newFlightId,
+                                    model.TotalSeats
+                                );
+                            }
+
+                            // Hoàn tất khi chuyến bay và ghế đều được tạo
+                            transaction.Commit();
                         }
 
                         TempData["FlightMessage"] =
