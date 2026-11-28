@@ -63,8 +63,10 @@ namespace FlightBookingAI.Web.Controllers
                     answer = answer
                 });
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                System.Diagnostics.Debug.WriteLine(ex.ToString());
+
                 // Không hiển thị chi tiết lỗi API cho người dùng
                 return Json(new
                 {
