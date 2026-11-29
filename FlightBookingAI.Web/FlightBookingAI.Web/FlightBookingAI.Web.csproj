@@ -131,6 +131,7 @@
     <Compile Include="App_Start\RouteConfig.cs" />
     <Compile Include="Controllers\AccountController.cs" />
     <Compile Include="Controllers\AITravelController.cs" />
+    <Compile Include="Controllers\ExploreController.cs" />
     <Compile Include="Controllers\FlightsController.cs" />
     <Compile Include="Controllers\HomeController.cs" />
     <Compile Include="Controllers\PaymentController.cs" />
@@ -226,8 +227,13 @@
     <Content Include="Images\Destinations\dalat.jpg" />
     <Content Include="Images\Destinations\danang.jpg" />
     <Content Include="Images\Destinations\halong.jpg" />
+    <Content Include="Images\Destinations\hochiminh.jpg" />
     <Content Include="Images\Destinations\hoian.jpg" />
+    <Content Include="Images\Destinations\nhatrang.jpg" />
     <Content Include="Images\Destinations\phuquoc.jpg" />
+    <Content Include="Images\Destinations\sapa.jpg" />
+    <Content Include="Images\Destinations\tayninh.jpg" />
+    <Content Include="Images\Destinations\vinhhalong.jpg" />
     <Content Include="Models\FlightBookingAIModel.Context.tt">
       <Generator>TextTemplatingFileGenerator</Generator>
       <DependentUpon>FlightBookingAIModel.edmx</DependentUpon>
@@ -251,6 +257,7 @@
     <Content Include="Models\FlightBookingAIModel.edmx.diagram">
       <DependentUpon>FlightBookingAIModel.edmx</DependentUpon>
     </Content>
+    <Content Include="Database\FlightBookingAI.bak" />
     <None Include="Scripts\jquery-3.7.0.intellisense.js" />
     <Content Include="Scripts\jquery-3.7.0.js" />
     <Content Include="Scripts\jquery-3.7.0.min.js" />
