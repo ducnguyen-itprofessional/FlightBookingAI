@@ -13,10 +13,24 @@ namespace FlightBookingAI.Web.Controllers
     public class FlightsController : Controller
     {
         private FlightBookingAIEntities db = new FlightBookingAIEntities();
+        private void ReleaseExpiredBookings()
+        {
+            db.Database.ExecuteSqlCommand(
+                "EXEC dbo.sp_ExpirePendingBookings");
+        }
         // GET: Flights
         public ActionResult Index()
         {
-            var flights = db.Flights.ToList();
+            ReleaseExpiredBookings();
+
+            DateTime now = DateTime.Now;
+
+            var flights = db.Flights
+                .Where(f => f.DepartureTime > now
+                         && f.Status == "Scheduled"
+                         && f.AvailableSeats > 0)
+                .OrderBy(f => f.DepartureTime)
+                .ToList();
 
             return View(flights);
         }
@@ -27,6 +41,7 @@ namespace FlightBookingAI.Web.Controllers
                                    DateTime? departureDate,
                                    int passengers = 1)
         {
+            ReleaseExpiredBookings();
             // Kiểm tra số hành khách hợp lệ
             if (passengers < 1)
             {
@@ -90,6 +105,7 @@ namespace FlightBookingAI.Web.Controllers
         [HttpGet]
         public ActionResult Details(int id, int passengers = 1)
         {
+            ReleaseExpiredBookings();
             if (passengers < 1)
             {
                 passengers = 1;
@@ -110,6 +126,7 @@ namespace FlightBookingAI.Web.Controllers
         [HttpGet]
         public ActionResult SeatSelection(int id, int passengers = 1)
         {
+            ReleaseExpiredBookings();
             if (passengers < 1)
             {
                 passengers = 1;
@@ -150,6 +167,7 @@ namespace FlightBookingAI.Web.Controllers
             int passengers = 1,
             string seats = "")
         {
+            ReleaseExpiredBookings();
             // Kiểm tra số lượng hành khách
             if (passengers < 1)
             {
@@ -324,6 +342,7 @@ namespace FlightBookingAI.Web.Controllers
         public ActionResult PassengerInformation(
             PassengerBookingViewModel model)
         {
+            ReleaseExpiredBookings();
             // Kiểm tra dữ liệu được gửi lên
             if (model == null)
             {
@@ -712,7 +731,7 @@ namespace FlightBookingAI.Web.Controllers
                     return RedirectToAction("BookingConfirmation");
                 }
             }
-
+            ReleaseExpiredBookings();
             // 5. Transaction bảo đảm tính toàn vẹn dữ liệu
             using (var transaction = db.Database.BeginTransaction(
                 IsolationLevel.ReadCommitted))

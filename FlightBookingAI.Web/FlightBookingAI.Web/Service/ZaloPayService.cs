@@ -29,6 +29,31 @@ namespace FlightBookingAI.Web.Services
 
         [JsonProperty("zp_trans_token")]
         public string ZpTransToken { get; set; }
+        [JsonIgnore]
+        public string AppTransId { get; set; }
+    }
+    public class ZaloPayQueryResponse
+    {
+        [JsonProperty("return_code")]
+        public int ReturnCode { get; set; }
+
+        [JsonProperty("return_message")]
+        public string ReturnMessage { get; set; }
+
+        [JsonProperty("sub_return_code")]
+        public int SubReturnCode { get; set; }
+
+        [JsonProperty("sub_return_message")]
+        public string SubReturnMessage { get; set; }
+
+        [JsonProperty("is_processing")]
+        public bool IsProcessing { get; set; }
+
+        [JsonProperty("amount")]
+        public long Amount { get; set; }
+
+        [JsonProperty("zp_trans_id")]
+        public long ZpTransId { get; set; }
     }
 
     public class ZaloPayService
@@ -38,24 +63,53 @@ namespace FlightBookingAI.Web.Services
         private readonly string _key2 = ConfigurationManager.AppSettings["ZaloPayKey2"];
         private readonly string _createOrderUrl = ConfigurationManager.AppSettings["ZaloPayCreateOrderUrl"];
         private readonly string _redirectUrl = ConfigurationManager.AppSettings["ZaloPayRedirectUrl"];
-
-        public async Task<ZaloPayCreateResponse> CreateOrderAsync(int bookingId, string bookingCode, decimal amount, string userEmail)
+        public string GenerateAppTransId(int bookingId)
         {
-            ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+            string date = DateTimeOffset.UtcNow
+                .ToOffset(TimeSpan.FromHours(7))
+                .ToString("yyMMdd");
+
+            string uniqueId = Guid.NewGuid()
+                .ToString("N")
+                .Substring(0, 16);
+
+            return date + "_" + bookingId + "_" + uniqueId;
+        }
+        public async Task<ZaloPayCreateResponse> CreateOrderAsync(
+    int bookingId,
+    string bookingCode,
+    decimal amount,
+    string userEmail,
+    string appTransId = null)
+        {
+            ServicePointManager.SecurityProtocol =
+                SecurityProtocolType.Tls12;
 
             string appId = _appId.Trim();
             string key1 = _key1.Trim();
             string redirectUrl = _redirectUrl.Trim();
+
             string appUser = "user123";
 
-            long appTime = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-            string appTransId = DateTime.Now.ToString("yyMMdd") + "_" + bookingId + "_" + new Random().Next(100000, 999999);
+            if (string.IsNullOrWhiteSpace(appTransId))
+            {
+                appTransId = GenerateAppTransId(bookingId);
+            }
+
+            long appTime =
+                DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+
             long totalAmount = (long)amount;
 
-            string embedData = JsonConvert.SerializeObject(new { redirecturl = redirectUrl }); 
+            string embedData = JsonConvert.SerializeObject(
+                new { redirecturl = redirectUrl });
+
             string items = "[]";
 
-            string rawMac = $"{appId}|{appTransId}|{appUser}|{totalAmount}|{appTime}|{embedData}|{items}";
+            string rawMac =
+                $"{appId}|{appTransId}|{appUser}|" +
+                $"{totalAmount}|{appTime}|{embedData}|{items}";
+
             string mac = ComputeHmacSha256(rawMac, key1);
 
             var requestBody = new
@@ -72,23 +126,97 @@ namespace FlightBookingAI.Web.Services
                 mac = mac
             };
 
-            string jsonPayload = JsonConvert.SerializeObject(requestBody);
+            string jsonPayload =
+                JsonConvert.SerializeObject(requestBody);
 
             using (var client = new HttpClient())
             {
-                var content = new StringContent(jsonPayload, Encoding.UTF8, "application/json");
-                var response = await client.PostAsync(_createOrderUrl.Trim(), content);
-                var responseString = await response.Content.ReadAsStringAsync();
+                client.Timeout = TimeSpan.FromSeconds(15);
 
-                var res = JsonConvert.DeserializeObject<ZaloPayCreateResponse>(responseString);
-                if (res != null && res.ReturnCode != 1)
+                var content = new StringContent(
+                    jsonPayload,
+                    Encoding.UTF8,
+                    "application/json"
+                );
+
+                var response = await client.PostAsync(
+                    _createOrderUrl.Trim(), content);
+
+                response.EnsureSuccessStatusCode();
+
+                var responseString =
+                    await response.Content.ReadAsStringAsync();
+
+                var result = JsonConvert
+                    .DeserializeObject<ZaloPayCreateResponse>(
+                        responseString);
+
+                if (result != null)
                 {
-                    res.SubReturnMessage = (res.SubReturnMessage ?? res.ReturnMessage) + " | AppId=" + appId;
+                    result.AppTransId = appTransId;
+
+                    if (result.ReturnCode != 1)
+                    {
+                        result.SubReturnMessage =
+                            (result.SubReturnMessage
+                            ?? result.ReturnMessage)
+                            + " | AppId=" + appId;
+                    }
                 }
-                return res;
+
+                return result;
             }
         }
+        public async Task<ZaloPayQueryResponse> QueryOrderAsync(
+    string appTransId)
+        {
+            ServicePointManager.SecurityProtocol =
+                SecurityProtocolType.Tls12;
 
+            string appId = _appId.Trim();
+            string key1 = _key1.Trim();
+
+            string queryUrl =
+                "https://sb-openapi.zalopay.vn/v2/query";
+
+            string rawMac =
+                $"{appId}|{appTransId}|{key1}";
+
+            string mac = ComputeHmacSha256(rawMac, key1);
+
+            var requestBody = new
+            {
+                app_id = int.Parse(appId),
+                app_trans_id = appTransId,
+                mac = mac
+            };
+
+            string jsonPayload =
+                JsonConvert.SerializeObject(requestBody);
+
+            using (var client = new HttpClient())
+            {
+                client.Timeout = TimeSpan.FromSeconds(15);
+
+                var content = new StringContent(
+                    jsonPayload,
+                    Encoding.UTF8,
+                    "application/json"
+                );
+
+                var response = await client.PostAsync(
+                    queryUrl, content);
+
+                response.EnsureSuccessStatusCode();
+
+                string responseString =
+                    await response.Content.ReadAsStringAsync();
+
+                return JsonConvert
+                    .DeserializeObject<ZaloPayQueryResponse>(
+                        responseString);
+            }
+        }
         public bool VerifyRedirectChecksum(string appId, string appTransId, string pmcId, string bankCode, string amount, string discountAmount, string status, string checksum)
         {
             string rawData = $"{appId}|{appTransId}|{pmcId}|{bankCode}|{amount}|{discountAmount}|{status}";

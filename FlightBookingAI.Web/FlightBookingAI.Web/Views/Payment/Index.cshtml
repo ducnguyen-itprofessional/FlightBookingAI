@@ -252,7 +252,32 @@
             background: #8ba2bd;
             cursor: not-allowed;
         }
+    .zalopay-check-button {
+        width: 100%;
+        padding: 14px;
+        margin-top: 15px;
+        border: 1.5px solid #0068ff;
+        border-radius: 13px;
+        background: #ffffff;
+        color: #0068ff;
+        font-size: 15px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all .2s ease;
+    }
 
+        .zalopay-check-button:hover {
+            background: #0068ff;
+            color: #ffffff;
+        }
+
+    .zalopay-check-note {
+        font-size: 13px;
+        color: #77869a;
+        text-align: center;
+        line-height: 1.6;
+        margin-top: 10px;
+    }
     .payment-security {
         text-align: center;
         margin-top: 12px;
@@ -455,7 +480,28 @@
                 <div class="payment-security" id="paymentSecurityNote">
                     Bạn sẽ được chuyển hướng sang cổng thanh toán VNPAY Sandbox
                 </div>
+                <!-- Kiem tra trang thai thanh toan ZaloPay -->
+                <form action="@Url.Action("CheckZaloPayPayment", "Payment")"
+                      method="post">
 
+                    @Html.AntiForgeryToken()
+
+                    <input type="hidden"
+                           name="bookingId"
+                           value="@Model.BookingID" />
+
+                    <button type="submit"
+                            class="zalopay-check-button">
+                        ↻ Kiểm tra trạng thái thanh toán ZaloPay
+                    </button>
+
+                </form>
+
+                <div class="zalopay-check-note">
+                    Nếu bạn đã thanh toán qua ZaloPay nhưng chưa nhận
+                    được vé điện tử, hãy nhấn nút trên để kiểm tra
+                    trạng thái giao dịch.
+                </div>
             </div>
 
         </div>
@@ -499,48 +545,82 @@
     }
 
     (function () {
-        const countdown = document.getElementById("paymentCountdown");
-        const btn = document.getElementById("confirmPaymentButton");
+    const countdown = document.getElementById("paymentCountdown");
+    const btn = document.getElementById("confirmPaymentButton");
 
-        const remainingAtLoad =
-            @((long)(expiresAt - serverNow).TotalMilliseconds);
+    if (!countdown || !btn) {
+        return;
+    }
 
-        const startTime = performance.now();
+    // Thoi gian con lai do may chu cung cap
+    const remainingAtLoad =
+        @((long)(expiresAt - serverNow).TotalMilliseconds);
 
-        function updateCountdown() {
-            const elapsed = performance.now() - startTime;
+    // Xac dinh moc het han co dinh
+    const deadline = Date.now() + remainingAtLoad;
 
-            const remaining = Math.max(
-                0,
-                remainingAtLoad - elapsed
-            );
+    let timer = null;
+    let expired = false;
 
-            const totalSeconds = Math.ceil(remaining / 1000);
-            const minutes = Math.floor(totalSeconds / 60);
-            const seconds = totalSeconds % 60;
-
-            countdown.textContent =
-                String(minutes).padStart(2, "0") + ":" +
-                String(seconds).padStart(2, "0");
-
-            if (remaining <= 0) {
-                countdown.textContent = "00:00";
-                countdown.style.color = "#dc3545";
-                btn.disabled = true;
-                clearInterval(timer);
-
-                const note = document.createElement("div");
-                note.className = "payment-note";
-                note.textContent =
-                    "Đã hết thời hạn thanh toán. Vui lòng đặt vé lại.";
-
-                countdown.parentElement.appendChild(note);
-            }
+    function updateCountdown() {
+        if (expired) {
+            return;
         }
 
-        const timer = setInterval(updateCountdown, 1000);
-        updateCountdown();
-    })();
+        const remaining = Math.max(
+            0,
+            deadline - Date.now()
+        );
+
+        const totalSeconds = Math.ceil(remaining / 1000);
+        const minutes = Math.floor(totalSeconds / 60);
+        const seconds = totalSeconds % 60;
+
+        countdown.textContent =
+            String(minutes).padStart(2, "0") + ":" +
+            String(seconds).padStart(2, "0");
+
+        // Xu ly khi het thoi han
+        if (remaining <= 0) {
+            expired = true;
+
+            countdown.textContent = "00:00";
+            countdown.style.color = "#dc3545";
+
+            btn.disabled = true;
+
+            clearInterval(timer);
+
+            const note = document.createElement("div");
+
+            note.className = "payment-note";
+            note.style.color = "#dc3545";
+            note.style.fontWeight = "600";
+
+            note.textContent =
+                "Đã hết thời hạn thanh toán. " +
+                "Vui lòng đặt vé lại hoặc kiểm tra " +
+                "trạng thái nếu bạn đã thanh toán.";
+
+            countdown.parentElement.appendChild(note);
+        }
+    }
+
+    // Cap nhat dong ho moi giay
+    timer = setInterval(updateCountdown, 1000);
+
+    // Cap nhat khi nguoi dung quay lai tab
+    document.addEventListener("visibilitychange", function () {
+        if (!document.hidden) {
+            updateCountdown();
+        }
+    });
+
+    // Cap nhat khi cua so trinh duyet duoc focus
+    window.addEventListener("focus", updateCountdown);
+
+    updateCountdown();
+})();
 
 
 </script>
