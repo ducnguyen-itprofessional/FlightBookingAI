@@ -713,7 +713,7 @@
                 <div class="dest-card">
                     <div class="dest-card-img-wrap">
                         <img src="@Url.Content("~/Images/Destinations/tayninh.jpg")" alt="Tây Ninh" />
-                        <span class="iata-badge">TNI</span>
+                        <span class="iata-badge">SGN</span>
                     </div>
                     <div class="dest-card-body">
                         <span class="dest-tag">Văn hóa &amp; thiên nhiên</span>
@@ -988,7 +988,7 @@
             TNI: {
                 kicker: "Văn hóa & tâm linh · Đông Nam Bộ",
                 name: "Tây Ninh",
-                code: "TNI",
+                code: "SGN",
                 subtitle: "Bay đến SGN · Tiếp tục di chuyển đến Tây Ninh để khám phá núi Bà Đen và những công trình văn hóa tâm linh.",
                 image: '@Url.Content("~/Images/Destinations/tayninh.jpg")',
                 experiences: [
@@ -1095,7 +1095,10 @@
                 }
             });
 
-            destCountText.textContent = visibleCount + " điểm đến từ " + origin;
+            if (destCountText) {
+                destCountText.textContent =
+                    visibleCount + " điểm đến từ " + origin;
+            }
         }
 
         btnFilter.addEventListener("click", filterDestinations);
@@ -1124,7 +1127,26 @@
                 `;
             }).join("");
         }
+    const destinationModalElement =
+        document.getElementById("destinationDetailModal");
 
+    let previousDestinationFocus = null;
+
+    destinationModalElement.addEventListener("show.bs.modal", function () {
+        previousDestinationFocus = document.activeElement;
+    });
+
+    destinationModalElement.addEventListener("hide.bs.modal", function () {
+        if (this.contains(document.activeElement)) {
+            document.activeElement.blur();
+        }
+    });
+
+    destinationModalElement.addEventListener("hidden.bs.modal", function () {
+        if (previousDestinationFocus && previousDestinationFocus.isConnected) {
+            previousDestinationFocus.focus();
+        }
+    });
         function openDestinationModal(destKey) {
             const data = destinationData[destKey];
             if (!data) return;
@@ -1135,7 +1157,7 @@
             modalBannerImg.alt = data.name;
             modalTitle.textContent = data.name;
             modalSubtitle.textContent = data.subtitle;
-            modalFlightsLink.href = "@Url.Action("Index", "Flights")?arrivalAirport=" + encodeURIComponent(data.code);
+            modalFlightsLink.href = "@Url.Action("Search", "Flights")?arrivalAirport=" + encodeURIComponent(data.code);
 
             // Mặc định mở tab Trải nghiệm
             tabExperienceBtn.classList.add("active");
