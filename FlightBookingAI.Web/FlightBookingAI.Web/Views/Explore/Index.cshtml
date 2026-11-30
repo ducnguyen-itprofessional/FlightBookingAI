@@ -1,0 +1,1167 @@
+﻿@{
+    ViewBag.Title = "Khám phá điểm đến | FlightBookingAI";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .explore-page {
+        background-color: #f4f7f9;
+        font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        color: #102a43;
+        padding-bottom: 48px;
+    }
+
+    /* Hero Banner */
+
+    .explore-hero {
+        position: relative;
+
+        background:
+            linear-gradient(
+                90deg,
+                rgba(11, 37, 56, 0.82) 0%,
+                rgba(16, 48, 70, 0.50) 55%,
+                rgba(16, 48, 70, 0.15) 100%
+            ),
+            url('@Url.Content("~/Images/Destinations/danang.jpg")')
+            center center / cover no-repeat;
+        width: 100%;
+        min-height: 500px;
+
+        display: flex;
+        align-items: center;
+
+        padding: 70px 0;
+
+        color: #ffffff;
+    }
+
+    .explore-hero-kicker {
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 1.4px;
+        text-transform: uppercase;
+        color: #93c5fd;
+        margin-bottom: 12px;
+    }
+
+    .explore-hero-title {
+        font-size: 46px;
+        font-weight: 800;
+        line-height: 1.15;
+        margin-bottom: 14px;
+        letter-spacing: -0.5px;
+    }
+
+    .explore-hero-subtitle {
+        font-size: 16px;
+        color: #e2e8f0;
+        max-width: 520px;
+        line-height: 1.55;
+        margin-bottom: 0;
+    }
+
+    .hero-location-badge {
+        position: absolute;
+        right: 32px;
+        bottom: 64px;
+        background: rgba(15, 23, 42, 0.65);
+        backdrop-filter: blur(4px);
+        color: #f8fafc;
+        font-size: 12px;
+        padding: 6px 14px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    /* Filter Bar */
+    .explore-filter-wrapper {
+        display: none;
+    }
+
+    .explore-filter-card {
+        background: #ffffff;
+        border-radius: 16px;
+        padding: 20px 24px;
+        box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+        border: 1px solid #e2e8f0;
+    }
+
+    .filter-label {
+        display: block;
+        font-size: 12px;
+        font-weight: 700;
+        color: #334155;
+        margin-bottom: 6px;
+    }
+
+    .filter-select {
+        width: 100%;
+        height: 44px;
+        border-radius: 10px;
+        border: 1px solid #cbd5e1;
+        padding: 0 14px;
+        font-size: 14px;
+        color: #0f172a;
+        background-color: #ffffff;
+        transition: border-color 0.2s;
+    }
+
+    .filter-select:focus {
+        outline: none;
+        border-color: #0e7490;
+        box-shadow: 0 0 0 3px rgba(14, 116, 144, 0.12);
+    }
+
+    .btn-explore-search {
+        width: 100%;
+        height: 44px;
+        background-color: #0e7490;
+        color: #ffffff;
+        font-weight: 600;
+        font-size: 14px;
+        border: none;
+        border-radius: 10px;
+        transition: background-color 0.2s;
+    }
+
+    .btn-explore-search:hover {
+        background-color: #0c627a;
+        color: #ffffff;
+    }
+
+    /* Section Header */
+    .destinations-section {
+        margin-top: 40px;
+    }
+
+    .section-header-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        margin-bottom: 22px;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .section-title {
+        font-size: 26px;
+        font-weight: 800;
+        color: #0f172a;
+        margin-bottom: 4px;
+    }
+
+    .section-subtitle {
+        font-size: 13.5px;
+        color: #64748b;
+        margin-bottom: 0;
+    }
+
+    .section-count {
+        font-size: 13px;
+        color: #64748b;
+        font-weight: 500;
+    }
+
+    /* Destination Cards */
+    .dest-card {
+        background: #ffffff;
+        border-radius: 16px;
+        overflow: hidden;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+        transition: transform 0.22s ease, box-shadow 0.22s ease;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .dest-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 14px 28px rgba(15, 23, 42, 0.09);
+    }
+
+    .dest-card-img-wrap {
+        position: relative;
+        height: 175px;
+        overflow: hidden;
+        background-color: #cbd5e1;
+    }
+
+    .dest-card-img-wrap img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.35s ease;
+    }
+
+    .dest-card:hover .dest-card-img-wrap img {
+        transform: scale(1.04);
+    }
+
+    .iata-badge {
+        position: absolute;
+        left: 12px;
+        bottom: 12px;
+        background: rgba(15, 23, 42, 0.78);
+        color: #ffffff;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.6px;
+        padding: 4px 10px;
+        border-radius: 999px;
+    }
+
+    .dest-card-body {
+        padding: 16px 18px 18px 18px;
+        display: flex;
+        flex-direction: column;
+        flex-grow: 1;
+    }
+
+    .dest-tag {
+        display: inline-block;
+        align-self: flex-start;
+        background-color: #e0f2fe;
+        color: #0369a1;
+        font-size: 11.5px;
+        font-weight: 600;
+        padding: 4px 10px;
+        border-radius: 999px;
+        margin-bottom: 10px;
+    }
+
+    .dest-name {
+        font-size: 18px;
+        font-weight: 700;
+        color: #0f172a;
+        margin-bottom: 6px;
+    }
+
+    .dest-desc {
+        font-size: 13px;
+        color: #64748b;
+        line-height: 1.5;
+        margin-bottom: 16px;
+        flex-grow: 1;
+    }
+
+    .dest-price-label {
+        font-size: 11.5px;
+        color: #64748b;
+        margin-bottom: 2px;
+    }
+
+    .dest-price-value {
+        font-size: 17px;
+        font-weight: 800;
+        color: #0f172a;
+        margin-bottom: 14px;
+    }
+
+    .dest-link {
+        display: inline-block;
+        font-size: 13.5px;
+        font-weight: 700;
+        color: #0e7490;
+        text-decoration: none;
+        padding-top: 10px;
+        border-top: 1px solid #f1f5f9;
+        background: none;
+        border-left: none;
+        border-right: none;
+        border-bottom: none;
+        text-align: left;
+        cursor: pointer;
+        width: 100%;
+        transition: color 0.15s;
+    }
+
+    .dest-link:hover {
+        color: #085266;
+    }
+
+    /* AI Assistant CTA Banner */
+    .ai-cta-banner {
+        margin-top: 40px;
+        background: linear-gradient(90deg, #e0f2fe 0%, #f0f9ff 100%);
+        border: 1px solid #bae6fd;
+        border-radius: 16px;
+        padding: 24px 32px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 16px;
+    }
+
+    .ai-cta-title {
+        font-size: 19px;
+        font-weight: 800;
+        color: #0f172a;
+        margin-bottom: 4px;
+    }
+
+    .ai-cta-desc {
+        font-size: 13.5px;
+        color: #475569;
+        margin-bottom: 0;
+    }
+
+    .btn-ai-cta {
+        background-color: #ffffff;
+        color: #0e7490;
+        font-weight: 700;
+        font-size: 13.5px;
+        padding: 10px 20px;
+        border-radius: 10px;
+        border: 1px solid #bae6fd;
+        text-decoration: none;
+        box-shadow: 0 2px 6px rgba(14, 116, 144, 0.08);
+        transition: all 0.2s;
+    }
+
+    .btn-ai-cta:hover {
+        background-color: #0e7490;
+        color: #ffffff;
+        text-decoration: none;
+    }
+
+    /* Footer Note */
+    .explore-footer-note {
+        margin-top: 36px;
+        padding-top: 18px;
+        border-top: 1px solid #e2e8f0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 12.5px;
+        color: #64748b;
+    }
+
+    /* Destination Detail Modal (100% giống ảnh mẫu) */
+    .dest-modal-content {
+        border-radius: 20px;
+        border: none;
+        box-shadow: 0 24px 48px rgba(15, 23, 42, 0.22);
+        overflow: hidden;
+    }
+
+    .dest-modal-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 18px 24px 12px 24px;
+    }
+
+    .dest-modal-kicker {
+        font-size: 13px;
+        font-weight: 700;
+        color: #0e7490;
+    }
+
+    .dest-modal-close {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        border: 1px solid #e2e8f0;
+        background-color: #ffffff;
+        color: #334155;
+        font-size: 18px;
+        line-height: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: background-color 0.15s;
+    }
+
+    .dest-modal-close:hover {
+        background-color: #f1f5f9;
+    }
+
+    .dest-modal-body {
+        padding: 4px 24px 24px 24px;
+    }
+
+    .dest-modal-banner {
+        width: 100%;
+        height: 220px;
+        object-fit: cover;
+        border-radius: 14px;
+        margin-bottom: 18px;
+    }
+
+    .dest-modal-title {
+        font-size: 28px;
+        font-weight: 800;
+        color: #0f172a;
+        margin-bottom: 6px;
+    }
+
+    .dest-modal-subtitle {
+        font-size: 14px;
+        color: #475569;
+        margin-bottom: 18px;
+    }
+
+    .dest-modal-tabs {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 16px;
+    }
+
+    .dest-tab-btn {
+        padding: 8px 16px;
+        border-radius: 10px;
+        font-size: 13.5px;
+        font-weight: 700;
+        border: 1px solid #e2e8f0;
+        background-color: #ffffff;
+        color: #334155;
+        cursor: pointer;
+        transition: all 0.15s;
+    }
+
+    .dest-tab-btn.active {
+        background-color: #dcfce7;
+        color: #0f766e;
+        border-color: #bbf7d0;
+    }
+
+    .dest-spot-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-bottom: 22px;
+    }
+
+    .dest-spot-item {
+        background-color: #f8fafc;
+        border: 1px solid #f1f5f9;
+        border-radius: 12px;
+        padding: 13px 16px;
+    }
+
+    .dest-spot-title {
+        font-size: 14.5px;
+        font-weight: 700;
+        color: #0f172a;
+        margin-bottom: 3px;
+    }
+
+    .dest-spot-desc {
+        font-size: 13px;
+        color: #475569;
+        margin-bottom: 0;
+    }
+
+    .dest-modal-actions {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .btn-modal-primary {
+        background-color: #0e7490;
+        color: #ffffff;
+        font-size: 14px;
+        font-weight: 700;
+        padding: 11px 22px;
+        border-radius: 10px;
+        text-decoration: none;
+        border: none;
+        transition: background-color 0.2s;
+    }
+
+    .btn-modal-primary:hover {
+        background-color: #0c627a;
+        color: #ffffff;
+        text-decoration: none;
+    }
+
+    .btn-modal-secondary {
+        background-color: #ffffff;
+        color: #0f172a;
+        font-size: 14px;
+        font-weight: 700;
+        padding: 11px 22px;
+        border-radius: 10px;
+        text-decoration: none;
+        border: 1px solid #cbd5e1;
+        transition: background-color 0.2s;
+    }
+
+    .btn-modal-secondary:hover {
+        background-color: #f8fafc;
+        color: #0f172a;
+        text-decoration: none;
+    }
+
+    @@media (max-width: 768px) {
+        .explore-hero-title { font-size: 32px; }
+        .hero-location-badge { display: none; }
+    }
+</style>
+
+<div class="explore-page">
+    <!-- Hero Section -->
+
+    <section class="explore-hero">
+
+        <div class="container">
+            <div class="explore-hero-content">
+
+                <div class="explore-hero-kicker">
+                    KHÁM PHÁ ĐIỂM ĐẾN
+                </div>
+
+                <h1 class="explore-hero-title">
+                    Thế giới rộng lớn,<br />
+                    hành trình đang chờ bạn!
+                </h1>
+
+                <p class="explore-hero-subtitle">
+                    Khám phá những điểm đến tuyệt đẹp, trải nghiệm
+                    những nền văn hóa độc đáo và bắt đầu hành trình
+                    đáng nhớ theo cách của riêng bạn.
+                </p>
+
+            </div>
+        </div>
+
+        <div class="hero-location-badge">
+            Bờ biển Đà Nẵng, Việt Nam
+        </div>
+    </section>
+
+    <!-- Filter Bar -->
+    <div class="container explore-filter-wrapper">
+        <div class="explore-filter-card">
+            <div class="row g-3 align-items-end">
+                <div class="col-lg-3 col-md-6">
+                    <label class="filter-label" for="originSelect">Nơi khởi hành</label>
+                    <select id="originSelect" class="filter-select">
+                        <option value="TP. Hồ Chí Minh" selected>TP. Hồ Chí Minh (SGN)</option>
+                        <option value="Hà Nội">Hà Nội (HAN)</option>
+                        <option value="Đà Nẵng">Đà Nẵng (DAD)</option>
+                    </select>
+                </div>
+                <div class="col-lg-3 col-md-6">
+                    <label class="filter-label" for="interestSelect">Sở thích</label>
+                    <select id="interestSelect" class="filter-select">
+                        <option value="all" selected>Mọi sở thích</option>
+                        <option value="beach">Biển &amp; nghỉ dưỡng</option>
+                        <option value="culture">Văn hóa &amp; ẩm thực</option>
+                        <option value="nature">Thiên nhiên</option>
+                    </select>
+                </div>
+                <div class="col-lg-3 col-md-6">
+                    <label class="filter-label" for="budgetSelect">Ngân sách một chiều</label>
+                    <select id="budgetSelect" class="filter-select">
+                        <option value="all" selected>Mọi mức giá</option>
+                        <option value="900000">Dưới 900.000 ₫</option>
+                        <option value="1200000">Dưới 1.200.000 ₫</option>
+                        <option value="1500000">Dưới 1.500.000 ₫</option>
+                    </select>
+                </div>
+                <div class="col-lg-3 col-md-6">
+                    <button type="button" id="btnFilterDest" class="btn-explore-search">Xem điểm đến</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Suggested Destinations -->
+    <div class="container destinations-section">
+        <div class="section-header-row">
+            <div>
+                <h2 class="section-title">Điểm đến gợi ý</h2>
+                <p class="section-subtitle">Giá vé mẫu một chiều cho 1 hành khách.</p>
+            </div>
+        </div>
+
+        <div class="row g-4" id="destinationsGrid">
+            <!-- Card 1: Đà Nẵng -->
+            <div class="col-lg-3 col-md-6 dest-item" data-category="beach" data-price="890000">
+                <div class="dest-card">
+                    <div class="dest-card-img-wrap">
+                        <img src="@Url.Content("~/Images/Destinations/danang.jpg")" alt="Đà Nẵng" />
+                        <span class="iata-badge">DAD</span>
+                    </div>
+                    <div class="dest-card-body">
+                        <span class="dest-tag">Biển &amp; nghỉ dưỡng</span>
+                        <h3 class="dest-name">Đà Nẵng</h3>
+                        <p class="dest-desc">Biển Mỹ Khê, bán đảo Sơn Trà và một tối dạo phố Hội.</p>
+                        <div class="dest-price-label">Vé mẫu từ</div>
+                        <div class="dest-price-value">890.000 ₫</div>
+                        <button type="button" class="dest-link btn-open-detail" data-dest="DAD">Khám phá điểm đến</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 2: Hà Nội -->
+            <div class="col-lg-3 col-md-6 dest-item" data-category="culture" data-price="1390000">
+                <div class="dest-card">
+                    <div class="dest-card-img-wrap">
+                        <img src="https://images.unsplash.com/photo-1555921015-5532091f6026?auto=format&fit=crop&w=800&q=80" alt="Hà Nội" />
+                        <span class="iata-badge">HAN</span>
+                    </div>
+                    <div class="dest-card-body">
+                        <span class="dest-tag">Văn hóa &amp; ẩm thực</span>
+                        <h3 class="dest-name">Hà Nội</h3>
+                        <p class="dest-desc">Phố cổ, hồ Hoàn Kiếm và những món ăn quen thuộc của Hà Nội.</p>
+                        <div class="dest-price-label">Vé mẫu từ</div>
+                        <div class="dest-price-value">1.390.000 ₫</div>
+                        <button type="button" class="dest-link btn-open-detail" data-dest="HAN">Khám phá điểm đến</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 3: Phú Quốc -->
+            <div class="col-lg-3 col-md-6 dest-item" data-category="beach" data-price="990000">
+                <div class="dest-card">
+                    <div class="dest-card-img-wrap">
+                        <img src="@Url.Content("~/Images/Destinations/phuquoc.jpg")" alt="Phú Quốc" />
+                        <span class="iata-badge">PQC</span>
+                    </div>
+                    <div class="dest-card-body">
+                        <span class="dest-tag">Biển &amp; nghỉ dưỡng</span>
+                        <h3 class="dest-name">Phú Quốc</h3>
+                        <p class="dest-desc">Bãi cát trắng, hoàng hôn bên biển và chợ đêm Dương Đông.</p>
+                        <div class="dest-price-label">Vé mẫu từ</div>
+                        <div class="dest-price-value">990.000 ₫</div>
+                        <button type="button" class="dest-link btn-open-detail" data-dest="PQC">Khám phá điểm đến</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 4: Đà Lạt -->
+            <div class="col-lg-3 col-md-6 dest-item" data-category="nature" data-price="790000">
+                <div class="dest-card">
+                    <div class="dest-card-img-wrap">
+                        <img src="@Url.Content("~/Images/Destinations/dalat.jpg")" alt="Đà Lạt" />
+                        <span class="iata-badge">DLI</span>
+                    </div>
+                    <div class="dest-card-body">
+                        <span class="dest-tag">Thiên nhiên</span>
+                        <h3 class="dest-name">Đà Lạt</h3>
+                        <p class="dest-desc">Hồ Xuân Hương, đồi thông và những buổi sáng chậm rãi.</p>
+                        <div class="dest-price-label">Vé mẫu từ</div>
+                        <div class="dest-price-value">790.000 ₫</div>
+                        <button type="button" class="dest-link btn-open-detail" data-dest="DLI">Khám phá điểm đến</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 5: Sa Pa -->
+            <div class="col-lg-3 col-md-6 dest-item" data-category="nature" data-price="1590000">
+                <div class="dest-card">
+                    <div class="dest-card-img-wrap">
+                        <img src="@Url.Content("~/Images/Destinations/sapa.jpg")" alt="Sa Pa" />
+                        <span class="iata-badge">HAN</span>
+                    </div>
+                    <div class="dest-card-body">
+                        <span class="dest-tag">Thiên nhiên &amp; núi rừng</span>
+                        <h3 class="dest-name">Sa Pa</h3>
+                        <p class="dest-desc">Khám phá Fansipan, bản Cát Cát và những thửa ruộng bậc thang.</p>
+                        <div class="dest-price-label">Vé mẫu từ</div>
+                        <div class="dest-price-value">1.590.000 ₫</div>
+                        <button type="button" class="dest-link btn-open-detail" data-dest="SAP">Khám phá điểm đến</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 6: Nha Trang -->
+            <div class="col-lg-3 col-md-6 dest-item" data-category="beach" data-price="1090000">
+                <div class="dest-card">
+                    <div class="dest-card-img-wrap">
+                        <img src="@Url.Content("~/Images/Destinations/nhatrang.jpg")" alt="Nha Trang" />
+                        <span class="iata-badge">CXR</span>
+                    </div>
+                    <div class="dest-card-body">
+                        <span class="dest-tag">Biển &amp; nghỉ dưỡng</span>
+                        <h3 class="dest-name">Nha Trang</h3>
+                        <p class="dest-desc">Tận hưởng bãi biển xanh, đảo Hòn Mun và tháp Bà Ponagar.</p>
+                        <div class="dest-price-label">Vé mẫu từ</div>
+                        <div class="dest-price-value">1.090.000 ₫</div>
+                        <button type="button" class="dest-link btn-open-detail" data-dest="CXR">Khám phá điểm đến</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 7: Vịnh Hạ Long -->
+            <div class="col-lg-3 col-md-6 dest-item" data-category="nature" data-price="1490000">
+                <div class="dest-card">
+                    <div class="dest-card-img-wrap">
+                        <img src="@Url.Content("~/Images/Destinations/halong.jpg")" alt="Vịnh Hạ Long" />
+                        <span class="iata-badge">VDO</span>
+                    </div>
+                    <div class="dest-card-body">
+                        <span class="dest-tag">Thiên nhiên &amp; khám phá</span>
+                        <h3 class="dest-name">Vịnh Hạ Long</h3>
+                        <p class="dest-desc">Du ngoạn vịnh, khám phá hang động và chèo kayak giữa biển xanh.</p>
+                        <div class="dest-price-label">Vé mẫu từ</div>
+                        <div class="dest-price-value">1.490.000 ₫</div>
+                        <button type="button" class="dest-link btn-open-detail" data-dest="VDO">Khám phá điểm đến</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 8: Tây Ninh -->
+            <div class="col-lg-3 col-md-6 dest-item" data-category="culture" data-price="690000">
+                <div class="dest-card">
+                    <div class="dest-card-img-wrap">
+                        <img src="@Url.Content("~/Images/Destinations/tayninh.jpg")" alt="Tây Ninh" />
+                        <span class="iata-badge">TNI</span>
+                    </div>
+                    <div class="dest-card-body">
+                        <span class="dest-tag">Văn hóa &amp; thiên nhiên</span>
+                        <h3 class="dest-name">Tây Ninh</h3>
+                        <p class="dest-desc">Chinh phục núi Bà Đen, tham quan Tòa Thánh Cao Đài và hồ Dầu Tiếng.</p>
+                        <div class="dest-price-label">Vé mẫu từ</div>
+                        <div class="dest-price-value">690.000 ₫</div>
+                        <button type="button" class="dest-link btn-open-detail" data-dest="TNI">Khám phá điểm đến</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 9: TP. Hồ Chí Minh -->
+            <div class="col-lg-3 col-md-6 dest-item" data-category="culture" data-price="850000">
+                <div class="dest-card">
+                    <div class="dest-card-img-wrap">
+                        <img src="@Url.Content("~/Images/Destinations/hochiminh.jpg")" alt="TP. Hồ Chí Minh" />
+                        <span class="iata-badge">SGN</span>
+                    </div>
+                    <div class="dest-card-body">
+                        <span class="dest-tag">Đô thị &amp; văn hóa</span>
+                        <h3 class="dest-name">TP. Hồ Chí Minh</h3>
+                        <p class="dest-desc">Khám phá Dinh Độc Lập, phố đi bộ Nguyễn Huệ và nhịp sống Sài Gòn.</p>
+                        <div class="dest-price-label">Vé mẫu từ</div>
+                        <div class="dest-price-value">850.000 ₫</div>
+                        <button type="button" class="dest-link btn-open-detail" data-dest="SGN">Khám phá điểm đến</button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- AI Travel CTA Banner -->
+        <div class="ai-cta-banner">
+            <div>
+                <h3 class="ai-cta-title">Lên lịch trình cùng Trợ lý AI</h3>
+                <p class="ai-cta-desc">Chọn một điểm đến và thử câu hỏi mẫu để xem cách trợ lý gợi ý chuyến đi.</p>
+            </div>
+            <a href="@Url.Action("Index", "AITravel")" class="btn-ai-cta">Thử gợi ý lịch trình</a>
+        </div>
+
+        <!-- Bottom Note -->
+        <div class="explore-footer-note">
+            <div><strong>FlightBookingAI</strong> &middot; Dữ liệu minh họa cho đồ án</div>
+            <div>&#9656; Nguồn ảnh</div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Chi tiết điểm đến -->
+<div class="modal fade" id="destinationDetailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content dest-modal-content">
+            <div class="dest-modal-top">
+                <span class="dest-modal-kicker" id="modalKicker">Biển &amp; nghỉ dưỡng &middot; Miền Nam</span>
+                <button type="button" class="dest-modal-close" data-bs-dismiss="modal" aria-label="Đóng">&times;</button>
+            </div>
+            <div class="dest-modal-body">
+                <img id="modalBannerImg" src="" alt="" class="dest-modal-banner" />
+                <h2 class="dest-modal-title" id="modalTitle">Phú Quốc</h2>
+                <p class="dest-modal-subtitle" id="modalSubtitle">Sân bay đến PQC &middot; Bãi cát trắng, hoàng hôn bên biển và chợ đêm Dương Đông.</p>
+
+                <div class="dest-modal-tabs">
+                    <button type="button" class="dest-tab-btn active" id="tabExperienceBtn">Trải nghiệm</button>
+                    <button type="button" class="dest-tab-btn" id="tabItineraryBtn">Lịch trình 3 ngày</button>
+                </div>
+
+                <div class="dest-spot-list" id="modalListContainer"></div>
+
+                <div class="dest-modal-actions">
+                    <a id="modalFlightsLink" href="@Url.Action("Index", "Flights")" class="btn-modal-primary">Xem chuyến bay</a>
+                    <a href="@Url.Action("Index", "AITravel")" class="btn-modal-secondary">Hỏi Trợ lý AI</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        // Dữ liệu chi tiết 4 điểm đến
+        const destinationData = {
+            DAD: {
+                kicker: "Biển & nghỉ dưỡng · Miền Trung",
+                name: "Đà Nẵng",
+                code: "DAD",
+                subtitle: "Sân bay đến DAD · Biển Mỹ Khê, bán đảo Sơn Trà và một tối dạo phố Hội.",
+                image: "@Url.Content("~/Images/Destinations/danang.jpg")",
+                experiences: [
+                    { title: "Biển Mỹ Khê", desc: "Tắm biển buổi sáng sớm và thư giãn dọc bờ cát mịn." },
+                    { title: "Bán đảo Sơn Trà", desc: "Viếng chùa Linh Ứng và ngắm toàn cảnh vịnh Đà Nẵng từ trên cao." },
+                    { title: "Phố cổ Hội An", desc: "Dạo đèn lồng buổi tối và thưởng thức cao lầu, mì Quảng." }
+                ],
+                itinerary: [
+                    { title: "Ngày 1 · Biển Mỹ Khê & Cầu Rồng", desc: "Nhận phòng, tắm biển Mỹ Khê buổi chiều và dạo bờ sông Hàn buổi tối." },
+                    { title: "Ngày 2 · Bán đảo Sơn Trà & Hội An", desc: "Sáng tham quan chùa Linh Ứng, chiều tối di chuyển vào phố cổ Hội An." },
+                    { title: "Ngày 3 · Ngũ Hành Sơn & Ẩm thực địa phương", desc: "Khám phá danh thắng Ngũ Hành Sơn, mua đặc sản trước giờ ra sân bay DAD." }
+                ]
+            },
+            HAN: {
+                kicker: "Văn hóa & ẩm thực · Miền Bắc",
+                name: "Hà Nội",
+                code: "HAN",
+                subtitle: "Sân bay đến HAN · Phố cổ, hồ Hoàn Kiếm và những món ăn quen thuộc của Hà Nội.",
+                image: "https://images.unsplash.com/photo-1555921015-5532091f6026?auto=format&fit=crop&w=800&q=80",
+                experiences: [
+                    { title: "Hồ Hoàn Kiếm & Cầu Thê Húc", desc: "Tản bộ quanh hồ buổi sáng và ghé đền Ngọc Sơn." },
+                    { title: "Khu phố cổ 36 phố phường", desc: "Thưởng thức phở bò, bún chả và cà phê trứng đặc trưng." },
+                    { title: "Văn Miếu - Quốc Tử Giám", desc: "Tìm hiểu không gian di sản văn hóa và lịch sử lâu đời." }
+                ],
+                itinerary: [
+                    { title: "Ngày 1 · Hồ Gươm & Phố cổ", desc: "Dạo quanh hồ Hoàn Kiếm, cầu Thê Húc và khám phá ẩm thực phố cổ về đêm." },
+                    { title: "Ngày 2 · Lăng Bác & Văn Miếu", desc: "Tham quan quần thể Ba Đình, chùa Một Cột và Văn Miếu - Quốc Tử Giám." },
+                    { title: "Ngày 3 · Hồ Tây & Cà phê sáng", desc: "Thưởng thức bánh tôm Hồ Tây, ghé chùa Trấn Quốc trước khi ra sân bay HAN." }
+                ]
+            },
+            PQC: {
+                kicker: "Biển & nghỉ dưỡng · Miền Nam",
+                name: "Phú Quốc",
+                code: "PQC",
+                subtitle: "Sân bay đến PQC · Bãi cát trắng, hoàng hôn bên biển và chợ đêm Dương Đông.",
+                image: "@Url.Content("~/Images/Destinations/phuquoc.jpg")",
+                experiences: [
+                    { title: "Bãi Sao", desc: "Dành thời gian thư giãn bên bờ biển." },
+                    { title: "Chợ đêm Phú Quốc", desc: "Thử hải sản và dạo chợ buổi tối." },
+                    { title: "Bãi Trường", desc: "Chọn một buổi chiều để ngắm hoàng hôn." }
+                ],
+                itinerary: [
+                    { title: "Ngày 1 · Bãi Trường & Chợ đêm", desc: "Check-in resort, ngắm hoàng hôn tại Bãi Trường và ăn tối ở chợ đêm Dương Đông." },
+                    { title: "Ngày 2 · Khám phá Nam Đảo & Bãi Sao", desc: "Tắm biển tại Bãi Sao, trải nghiệm cáp treo Hòn Thơm hoặc lặn ngắm san hô." },
+                    { title: "Ngày 3 · Làng chài Hàm Ninh", desc: "Thưởng thức ghẹ Hàm Ninh tươi ngon và mua tiêu, nước mắm làm quà." }
+                ]
+            },
+            DLI: {
+                kicker: "Thiên nhiên · Tây Nguyên",
+                name: "Đà Lạt",
+                code: "DLI",
+                subtitle: "Sân bay đến DLI · Hồ Xuân Hương, đồi thông và những buổi sáng chậm rãi.",
+                image: "@Url.Content("~/Images/Destinations/dalat.jpg")",
+                experiences: [
+                    { title: "Hồ Xuân Hương", desc: "Đi dạo quanh hồ trong tiết trời se lạnh buổi sáng." },
+                    { title: "Đồi thông & Cà phê săn mây", desc: "Ngắm bình minh trên đồi chè Cầu Đất và thưởng thức cà phê rang xay." },
+                    { title: "Chợ đêm Đà Lạt", desc: "Thưởng thức bánh tráng nướng, sữa đậu nành nóng và dâu tây tươi." }
+                ],
+                itinerary: [
+                    { title: "Ngày 1 · Trung tâm Đà Lạt & Hồ Xuân Hương", desc: "Nhận phòng, dạo quanh quảng trường Lâm Viên và khám phá chợ đêm." },
+                    { title: "Ngày 2 · Săn mây Cầu Đất & Vườn hoa", desc: "Đón bình minh trên đồi thông, chiều ghé thăm các quán cà phê thung lũng." },
+                    { title: "Ngày 3 · Thiền viện Trúc Lâm & Hồ Tuyền Lâm", desc: "Tận hưởng không khí yên bình bên rừng thông trước khi ra sân bay Liên Khương." }
+                ]
+            },
+
+            SAP: {
+                kicker: "Núi rừng & văn hóa · Tây Bắc",
+                name: "Sa Pa",
+                code: "HAN",
+                subtitle: "Bay đến HAN · Tiếp tục di chuyển đến Sa Pa để khám phá núi rừng, ruộng bậc thang và bản làng Tây Bắc.",
+                image: '@Url.Content("~/Images/Destinations/sapa.jpg")',
+                experiences: [
+                    {
+                        title: "Bản Cát Cát",
+                        desc: "Khám phá kiến trúc nhà truyền thống, thác nước và nét văn hóa đặc sắc của người H'Mông."
+                    },
+                    {
+                        title: "Đỉnh Fansipan",
+                        desc: "Chinh phục nóc nhà Đông Dương bằng hệ thống cáp treo và ngắm nhìn núi rừng hùng vĩ."
+                    },
+                    {
+                        title: "Thung lũng Mường Hoa",
+                        desc: "Chiêm ngưỡng những thửa ruộng bậc thang tuyệt đẹp và cảnh sắc thiên nhiên Tây Bắc."
+                    },
+                    {
+                        title: "Nhà thờ đá Sa Pa",
+                        desc: "Tham quan công trình kiến trúc cổ và khám phá không khí nhộn nhịp tại trung tâm thị trấn."
+                    }
+                ],
+                itinerary: [
+                    {
+                        title: "Ngày 1 · Khám phá thị trấn Sa Pa",
+                        desc: "Đến Sa Pa, nhận phòng, tham quan nhà thờ đá, quảng trường trung tâm và khám phá chợ đêm."
+                    },
+                    {
+                        title: "Ngày 2 · Fansipan & bản Cát Cát",
+                        desc: "Buổi sáng chinh phục đỉnh Fansipan bằng cáp treo, buổi chiều tham quan bản Cát Cát và trải nghiệm văn hóa địa phương."
+                    },
+                    {
+                        title: "Ngày 3 · Thung lũng Mường Hoa",
+                        desc: "Khám phá thung lũng Mường Hoa, ngắm ruộng bậc thang, thưởng thức đặc sản Tây Bắc và chuẩn bị trở về."
+                    }
+                ]
+            },
+
+            CXR: {
+                kicker: "Biển & nghỉ dưỡng · Nam Trung Bộ",
+                name: "Nha Trang",
+                code: "CXR",
+                subtitle: "Sân bay đến CXR · Biển xanh, cát trắng, những hòn đảo tuyệt đẹp và thiên đường nghỉ dưỡng.",
+                image: '@Url.Content("~/Images/Destinations/nhatrang.jpg")',
+                experiences: [
+                    {
+                        title: "Bãi biển Nha Trang",
+                        desc: "Tắm biển, thư giãn trên bãi cát trắng và ngắm bình minh tuyệt đẹp bên bờ biển."
+                    },
+                    {
+                        title: "Hòn Mun",
+                        desc: "Trải nghiệm lặn biển, ngắm san hô và khám phá hệ sinh thái đại dương phong phú."
+                    },
+                    {
+                        title: "VinWonders Nha Trang",
+                        desc: "Thỏa sức vui chơi tại công viên giải trí và trải nghiệm cáp treo vượt biển."
+                    },
+                    {
+                        title: "Tháp Bà Ponagar",
+                        desc: "Tìm hiểu kiến trúc Chăm Pa cổ và những giá trị văn hóa, lịch sử đặc sắc."
+                    }
+                ],
+                itinerary: [
+                    {
+                        title: "Ngày 1 · Khám phá thành phố biển",
+                        desc: "Đến Nha Trang, nhận phòng, tham quan bãi biển, quảng trường 2/4 và khám phá chợ đêm."
+                    },
+                    {
+                        title: "Ngày 2 · Trải nghiệm tour đảo",
+                        desc: "Tham gia tour đảo Hòn Mun, lặn ngắm san hô, vui chơi trên biển và thưởng thức hải sản."
+                    },
+                    {
+                        title: "Ngày 3 · Văn hóa & giải trí",
+                        desc: "Tham quan Tháp Bà Ponagar, trải nghiệm VinWonders và chuẩn bị ra sân bay Cam Ranh."
+                    }
+                ]
+            },
+
+            VDO: {
+                kicker: "Thiên nhiên & biển đảo · Quảng Ninh",
+                name: "Vịnh Hạ Long",
+                code: "VDO",
+                subtitle: "Bay đến VDO · Chiêm ngưỡng kỳ quan thiên nhiên với hàng nghìn đảo đá vôi và làn nước xanh ngọc.",
+                image: '@Url.Content("~/Images/Destinations/halong.jpg")',
+                experiences: [
+                    {
+                        title: "Du thuyền Vịnh Hạ Long",
+                        desc: "Ngắm nhìn những đảo đá vôi kỳ vĩ và tận hưởng khung cảnh thiên nhiên tuyệt đẹp trên vịnh."
+                    },
+                    {
+                        title: "Hang Sửng Sốt",
+                        desc: "Khám phá hệ thống hang động rộng lớn với những khối nhũ đá có hình dáng độc đáo."
+                    },
+                    {
+                        title: "Hang Luồn",
+                        desc: "Trải nghiệm chèo kayak hoặc đi thuyền nan giữa những dãy núi đá vôi hùng vĩ."
+                    },
+                    {
+                        title: "Đảo Titop",
+                        desc: "Tắm biển, thư giãn trên bãi cát và leo lên đỉnh đảo để ngắm toàn cảnh vịnh."
+                    }
+                ],
+                itinerary: [
+                    {
+                        title: "Ngày 1 · Khám phá thành phố Hạ Long",
+                        desc: "Đến Hạ Long, nhận phòng, tham quan khu du lịch Bãi Cháy, tắm biển và khám phá phố đêm."
+                    },
+                    {
+                        title: "Ngày 2 · Hành trình du thuyền",
+                        desc: "Trải nghiệm du thuyền trên vịnh, tham quan Hang Sửng Sốt, chèo kayak tại Hang Luồn và khám phá cảnh đẹp thiên nhiên."
+                    },
+                    {
+                        title: "Ngày 3 · Khám phá đảo Titop",
+                        desc: "Tham quan đảo Titop, tắm biển, ngắm toàn cảnh vịnh từ trên cao và thưởng thức hải sản địa phương."
+                    }
+                ]
+            },
+
+            TNI: {
+                kicker: "Văn hóa & tâm linh · Đông Nam Bộ",
+                name: "Tây Ninh",
+                code: "TNI",
+                subtitle: "Bay đến SGN · Tiếp tục di chuyển đến Tây Ninh để khám phá núi Bà Đen và những công trình văn hóa tâm linh.",
+                image: '@Url.Content("~/Images/Destinations/tayninh.jpg")',
+                experiences: [
+                    {
+                        title: "Núi Bà Đen",
+                        desc: "Chinh phục ngọn núi cao nhất Nam Bộ, trải nghiệm cáp treo và ngắm nhìn khung cảnh thiên nhiên từ trên cao."
+                    },
+                    {
+                        title: "Tượng Phật Bà Tây Bổ Đà Sơn",
+                        desc: "Chiêm ngưỡng tượng Phật Bà bằng đồng nổi bật giữa không gian tâm linh trên đỉnh núi Bà Đen."
+                    },
+                    {
+                        title: "Tòa Thánh Cao Đài",
+                        desc: "Khám phá công trình kiến trúc tôn giáo độc đáo và tìm hiểu nét văn hóa đặc trưng của đạo Cao Đài."
+                    },
+                    {
+                        title: "Hồ Dầu Tiếng",
+                        desc: "Thư giãn giữa thiên nhiên, ngắm mặt hồ rộng lớn và tận hưởng không khí trong lành."
+                    }
+                ],
+                itinerary: [
+                    {
+                        title: "Ngày 1 · Khám phá văn hóa Tây Ninh",
+                        desc: "Đến Tây Ninh, nhận phòng, tham quan Tòa Thánh Cao Đài và khám phá các món đặc sản địa phương."
+                    },
+                    {
+                        title: "Ngày 2 · Chinh phục núi Bà Đen",
+                        desc: "Trải nghiệm cáp treo, tham quan tượng Phật Bà Tây Bổ Đà Sơn và khám phá quần thể tâm linh trên núi."
+                    },
+                    {
+                        title: "Ngày 3 · Hồ Dầu Tiếng & ẩm thực",
+                        desc: "Tham quan hồ Dầu Tiếng, ngắm cảnh thiên nhiên, thưởng thức bánh tráng phơi sương và chuẩn bị trở về."
+                    }
+                ]
+            },
+
+            SGN: {
+                kicker: "Đô thị & văn hóa · Đông Nam Bộ",
+                name: "TP. Hồ Chí Minh",
+                code: "SGN",
+                subtitle: "Sân bay đến SGN · Khám phá thành phố sôi động với những công trình lịch sử, văn hóa và ẩm thực đặc sắc.",
+                image: '@Url.Content("~/Images/Destinations/hochiminh.jpg")',
+                experiences: [
+                    {
+                        title: "Phố đi bộ Nguyễn Huệ",
+                        desc: "Khám phá không khí sôi động, các hoạt động đường phố và những công trình kiến trúc nổi bật."
+                    },
+                    {
+                        title: "Dinh Độc Lập",
+                        desc: "Tìm hiểu những dấu mốc lịch sử quan trọng của Việt Nam qua công trình kiến trúc mang giá trị lịch sử."
+                    },
+                    {
+                        title: "Nhà thờ Đức Bà & Bưu điện Thành phố",
+                        desc: "Chiêm ngưỡng những công trình kiến trúc cổ nổi bật giữa trung tâm Sài Gòn."
+                    },
+                    {
+                        title: "Landmark 81",
+                        desc: "Ngắm nhìn toàn cảnh thành phố và sông Sài Gòn từ một trong những tòa nhà biểu tượng."
+                    }
+                ],
+                itinerary: [
+                    {
+                        title: "Ngày 1 · Dấu ấn lịch sử Sài Gòn",
+                        desc: "Đến TP. Hồ Chí Minh, tham quan Dinh Độc Lập, Nhà thờ Đức Bà và Bưu điện Thành phố."
+                    },
+                    {
+                        title: "Ngày 2 · Thành phố không ngủ",
+                        desc: "Khám phá Landmark 81, dạo phố đi bộ Nguyễn Huệ và trải nghiệm ẩm thực đặc trưng của Sài Gòn."
+                    },
+                    {
+                        title: "Ngày 3 · Văn hóa & ẩm thực",
+                        desc: "Tham quan Chợ Bến Thành, Bảo tàng Chứng tích Chiến tranh, khám phá các khu phố ẩm thực và chuẩn bị ra sân bay."
+                    }
+                ]
+            }
+        };
+
+        // Bộ lọc danh sách thẻ bên ngoài
+        const originSelect = document.getElementById("originSelect");
+        const interestSelect = document.getElementById("interestSelect");
+        const budgetSelect = document.getElementById("budgetSelect");
+        const btnFilter = document.getElementById("btnFilterDest");
+        const destCountText = document.getElementById("destCountText");
+        const cards = document.querySelectorAll(".dest-item");
+
+        function filterDestinations() {
+            const origin = originSelect.value;
+            const interest = interestSelect.value;
+            const maxBudget = budgetSelect.value === "all" ? Infinity : parseInt(budgetSelect.value, 10);
+            let visibleCount = 0;
+
+            cards.forEach(function (card) {
+                const cardCat = card.getAttribute("data-category");
+                const cardPrice = parseInt(card.getAttribute("data-price"), 10);
+
+                const matchInterest = (interest === "all" || cardCat === interest);
+                const matchBudget = (cardPrice <= maxBudget);
+
+                if (matchInterest && matchBudget) {
+                    card.style.display = "";
+                    visibleCount++;
+                } else {
+                    card.style.display = "none";
+                }
+            });
+
+            destCountText.textContent = visibleCount + " điểm đến từ " + origin;
+        }
+
+        btnFilter.addEventListener("click", filterDestinations);
+
+        // Xử lý Modal chi tiết điểm đến
+        const modalEl = document.getElementById("destinationDetailModal");
+        const detailModal = new bootstrap.Modal(modalEl);
+        const modalKicker = document.getElementById("modalKicker");
+        const modalBannerImg = document.getElementById("modalBannerImg");
+        const modalTitle = document.getElementById("modalTitle");
+        const modalSubtitle = document.getElementById("modalSubtitle");
+        const modalListContainer = document.getElementById("modalListContainer");
+        const modalFlightsLink = document.getElementById("modalFlightsLink");
+        const tabExperienceBtn = document.getElementById("tabExperienceBtn");
+        const tabItineraryBtn = document.getElementById("tabItineraryBtn");
+
+        let currentDestKey = "PQC";
+
+        function renderModalList(items) {
+            modalListContainer.innerHTML = items.map(function (item) {
+                return `
+                    <div class="dest-spot-item">
+                        <div class="dest-spot-title">${item.title}</div>
+                        <p class="dest-spot-desc">${item.desc}</p>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function openDestinationModal(destKey) {
+            const data = destinationData[destKey];
+            if (!data) return;
+
+            currentDestKey = destKey;
+            modalKicker.textContent = data.kicker;
+            modalBannerImg.src = data.image;
+            modalBannerImg.alt = data.name;
+            modalTitle.textContent = data.name;
+            modalSubtitle.textContent = data.subtitle;
+            modalFlightsLink.href = "@Url.Action("Index", "Flights")?arrivalAirport=" + encodeURIComponent(data.code);
+
+            // Mặc định mở tab Trải nghiệm
+            tabExperienceBtn.classList.add("active");
+            tabItineraryBtn.classList.remove("active");
+            renderModalList(data.experiences);
+
+            detailModal.show();
+        }
+
+        document.querySelectorAll(".btn-open-detail").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+                const destKey = this.getAttribute("data-dest");
+                openDestinationModal(destKey);
+            });
+        });
+
+        tabExperienceBtn.addEventListener("click", function () {
+            tabExperienceBtn.classList.add("active");
+            tabItineraryBtn.classList.remove("active");
+            renderModalList(destinationData[currentDestKey].experiences);
+        });
+
+        tabItineraryBtn.addEventListener("click", function () {
+            tabItineraryBtn.classList.add("active");
+            tabExperienceBtn.classList.remove("active");
+            renderModalList(destinationData[currentDestKey].itinerary);
+        });
+    });
+</script>

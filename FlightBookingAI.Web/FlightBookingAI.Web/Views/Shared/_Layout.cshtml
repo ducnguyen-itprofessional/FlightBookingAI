@@ -51,11 +51,11 @@
                             new { @class = "nav-link" })
                     </li>
 
+
                     <li class="nav-item">
-                        <span class="nav-link text-white-50"
-                              title="Sắp ra mắt">
-                            Khám phá
-                        </span>
+                        @Html.ActionLink("Khám phá", "Index", "Explore",
+                            new { area = "" },
+                            new { @class = "nav-link" })
                     </li>
 
                     <li class="nav-item">
@@ -189,8 +189,13 @@
 
     <!-- NỘI DUNG TRANG -->
 
-    @if (ViewContext.RouteData.Values["controller"].ToString() == "Home"
-        && ViewContext.RouteData.Values["action"].ToString() == "Index")
+    @if (
+        (ViewContext.RouteData.Values["controller"].ToString() == "Home"
+         && ViewContext.RouteData.Values["action"].ToString() == "Index")
+        ||
+        (ViewContext.RouteData.Values["controller"].ToString() == "Explore"
+         && ViewContext.RouteData.Values["action"].ToString() == "Index")
+    )
     {
         <main>
             @RenderBody()
